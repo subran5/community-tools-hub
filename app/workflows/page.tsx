@@ -1,32 +1,86 @@
-import { GitBranch, ArrowDown } from 'lucide-react'
+import { Suspense } from 'react'
+import { createClient } from '@/lib/supabase/server'
+import {
+  mapToolRow,
+  mapWorkflowRow,
+  TOOL_COLUMNS,
+  WORKFLOW_COLUMNS,
+} from '@/lib/data'
+import WorkflowBuilder from '@/components/WorkflowBuilder'
 
-export default function WorkflowsPage() {
+async function WorkflowLoader({
+  searchParams,
+}: {
+  searchParams: Promise<{ wf?: string; add?: string }>
+}) {
+  const params = await searchParams
+  const wfSlug = params.wf ?? null
+  const addSlug = params.add ?? null
+
+  const supabase = await createClient()
+
+  const [{ data: toolRows }, { data: wfRows }, { data: authData }] = await Promise.all([
+    supabase.from('tools').select(TOOL_COLUMNS).order('runs_count', { ascending: false }),
+    supabase
+      .from('workflows')
+      .select(WORKFLOW_COLUMNS)
+      .order('updated_at', { ascending: false }),
+    supabase.auth.getUser(),
+  ])
+
+  const tools = (toolRows ?? []).map((r) => mapToolRow(r as Record<string, unknown>))
+  const savedWorkflows = (wfRows ?? []).map((r) =>
+    mapWorkflowRow(r as Record<string, unknown>)
+  )
+
+  const initialWorkflow = wfSlug
+    ? savedWorkflows.find((w) => w.slug === wfSlug) ?? null
+    : !addSlug && savedWorkflows.length > 0
+      ? savedWorkflows[0]
+      : null
+
+  const user = authData.user
+  let authorHandle = '@creator'
+  if (user) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('username, display_name')
+      .eq('id', user.id)
+      .maybeSingle()
+    const raw =
+      profile?.username?.trim() ||
+      profile?.display_name?.trim() ||
+      user.email?.split('@')[0] ||
+      'creator'
+    authorHandle = raw.startsWith('@') ? raw : `@${raw}`
+  }
+
   return (
-    <main className="max-w-4xl mx-auto px-4 py-10 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <GitBranch className="w-6 h-6 text-emerald-400" />
-          <span>Workflows &amp; Workspaces</span>
-        </h1>
-        <p className="text-sm text-slate-400">
-          Chain community tools together by connecting outputs to inputs.
-        </p>
-      </div>
+    <WorkflowBuilder
+      tools={tools}
+      savedWorkflows={savedWorkflows}
+      initialWorkflow={initialWorkflow}
+      initialAddSlug={addSlug}
+      currentUserId={user?.id ?? null}
+      authorHandle={authorHandle}
+    />
+  )
+}
 
-      <div className="rounded-xl border border-dashed border-slate-700 bg-slate-900/40 p-8 flex flex-col items-center text-center space-y-3">
-        <div className="w-full max-w-md rounded-lg border border-slate-800 bg-slate-950 p-4 text-left">
-          <p className="text-xs uppercase text-slate-500">Step 1 • Input</p>
-          <p className="text-sm font-medium text-slate-200">Empty Input Slot</p>
+export default function WorkflowsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ wf?: string; add?: string }>
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen w-full items-center justify-center pt-16 text-sm opacity-70">
+          Loading workflow builder...
         </div>
-        <ArrowDown className="w-5 h-5 text-slate-600" />
-        <div className="w-full max-w-md rounded-lg border border-slate-800 bg-slate-950 p-4 text-left">
-          <p className="text-xs uppercase text-slate-500">Step 2 • Tool Sandbox</p>
-          <p className="text-sm font-medium text-slate-200">Ready for Tool Integration</p>
-        </div>
-        <p className="text-xs text-slate-500 pt-2">
-          The interactive pipeline runner will connect here once tools are added.
-        </p>
-      </div>
-    </main>
+      }
+    >
+      <WorkflowLoader searchParams={searchParams} />
+    </Suspense>
   )
 }

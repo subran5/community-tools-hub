@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 import './globals.css'
 import Navbar from '@/components/Navbar'
 
@@ -15,9 +16,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen antialiased">
-        <Navbar />
-          {children}
-        </body>
+        <Suspense fallback={<div className="fixed inset-x-0 top-0 h-14 border-b border-[var(--border-subtle)] bg-[var(--bg-nav)]" />}>
+          <Navbar />
+        </Suspense>
+        {children}
+      </body>
     </html>
   )
 }

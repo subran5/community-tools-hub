@@ -18,10 +18,19 @@ async function LoginGate() {
 
 export default function LoginPage() {
   return (
-    <main className="max-w-md mx-auto px-4 py-12">
-      <Suspense fallback={<div className="text-sm text-slate-400">Loading...</div>}>
-        <LoginGate />
-      </Suspense>
-    </main>
+    <div className="flex min-h-screen w-full flex-col pt-16">
+      <div aria-hidden="true" className="ambient-bg pointer-events-none fixed inset-0 -z-10" />
+      <main className="mx-auto w-full max-w-md px-6 py-16">
+        <Suspense
+          fallback={
+            <div style={{ color: 'var(--text-secondary)' }} className="text-sm">
+              Loading...
+            </div>
+          }
+        >
+          <LoginGate />
+        </Suspense>
+      </main>
+    </div>
   )
 }

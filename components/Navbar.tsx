@@ -2,9 +2,9 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { GitBranch, User as UserIcon } from 'lucide-react'
+import { GitBranch, User as UserIcon, Wrench } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 
 export default function Navbar() {
@@ -12,11 +12,11 @@ export default function Navbar() {
   const router = useRouter()
   const [supabase] = useState(() => createClient())
   const [accountLabel, setAccountLabel] = useState<string | null>(null)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  )
 
   useEffect(() => {
     let active = true
@@ -67,7 +67,8 @@ export default function Navbar() {
 
   if (!mounted) return null
 
-  const onWorkspaces = pathname?.startsWith('/workflows')
+  const onTools = pathname?.startsWith('/tools')
+  const onWorkflows = pathname?.startsWith('/workflows')
   const onAccount = pathname?.startsWith('/account') || pathname?.startsWith('/login')
 
   return createPortal(
@@ -86,7 +87,7 @@ export default function Navbar() {
       className="h-14 w-full border-b"
     >
       <div className="relative flex h-full w-full items-center justify-between px-4 sm:px-8 lg:px-12">
-        <div className="flex items-center gap-6 sm:gap-8">
+        <div className="flex items-center gap-3 sm:gap-6">
           <Link
             href="/"
             className="flex items-center gap-2.5 text-sm font-semibold tracking-[0.18em] uppercase sm:text-base"
@@ -99,13 +100,26 @@ export default function Navbar() {
           </Link>
 
           <Link
+            href="/tools"
+            style={{
+              color: onTools ? 'var(--text-primary)' : 'var(--text-secondary)',
+              backgroundColor: onTools ? 'var(--purple-soft)' : 'transparent',
+              borderColor: onTools ? 'var(--border-strong)' : 'transparent',
+            }}
+            className="flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-medium transition-colors hover:opacity-90"
+          >
+            <Wrench style={{ color: 'var(--purple-muted)' }} className="h-4 w-4" />
+            <span>Tools</span>
+          </Link>
+
+          <Link
             href="/workflows"
             style={{
-              color: onWorkspaces ? 'var(--text-primary)' : 'var(--text-secondary)',
-              backgroundColor: onWorkspaces ? 'var(--purple-soft)' : 'transparent',
-              borderColor: onWorkspaces ? 'var(--border-strong)' : 'transparent',
+              color: onWorkflows ? 'var(--text-primary)' : 'var(--text-secondary)',
+              backgroundColor: onWorkflows ? 'var(--purple-soft)' : 'transparent',
+              borderColor: onWorkflows ? 'var(--border-strong)' : 'transparent',
             }}
-            className="flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors hover:opacity-90"
+            className="flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-medium transition-colors hover:opacity-90"
           >
             <GitBranch style={{ color: 'var(--purple-muted)' }} className="h-4 w-4" />
             <span>Workflows</span>
