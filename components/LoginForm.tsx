@@ -46,7 +46,7 @@ export default function LoginForm() {
           router.replace('/account')
           router.refresh()
         } else {
-          setMessage('Account created. Check your email to confirm if email confirmation is enabled.')
+          setMessage('Account created! Please check your email for a confirmation link.')
         }
       }
     } finally {
@@ -55,29 +55,22 @@ export default function LoginForm() {
   }
 
   return (
-    <div
-      style={{
-        backgroundColor: 'var(--bg-surface-expanded)',
-        borderColor: 'var(--border-strong)',
-        color: 'var(--text-primary)',
-      }}
-      className="module-chamfer module-3d dither-glass space-y-6 border p-7"
-    >
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">
-          {mode === 'login' ? 'Log in to ToolHub' : 'Create an account'}
+    <div className="card-surface space-y-6 rounded-3xl p-8">
+      <div className="space-y-1.5 text-center">
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-[var(--ink)]">
+          {mode === 'login' ? 'Welcome back' : 'Create your account'}
         </h1>
-        <p style={{ color: 'var(--text-secondary)' }} className="text-sm">
+        <p className="text-sm text-[var(--ink-soft)]">
           {mode === 'login'
-            ? 'Sign in to publish, fork, and save workflows.'
-            : 'Sign up to start building and chaining community tools.'}
+            ? 'Sign in to save your tools and Shortcuts.'
+            : 'Free forever — build, customize, and save your own tools.'}
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1.5">
-          <label htmlFor="email" className="block text-xs font-semibold tracking-wider uppercase">
-            Email
+          <label htmlFor="email" className="block text-sm font-semibold text-[var(--ink)]">
+            Email address
           </label>
           <input
             id="email"
@@ -86,17 +79,12 @@ export default function LoginForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            style={{
-              backgroundColor: 'var(--bg-input)',
-              borderColor: 'var(--border-strong)',
-              color: 'var(--text-primary)',
-            }}
-            className="w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--purple-muted)]"
+            className="w-full rounded-xl border border-[var(--border-strong)] bg-white px-3.5 py-2.5 text-sm text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none focus:ring-3 focus:ring-[var(--accent-soft)]"
           />
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="password" className="block text-xs font-semibold tracking-wider uppercase">
+          <label htmlFor="password" className="block text-sm font-semibold text-[var(--ink)]">
             Password
           </label>
           <input
@@ -107,17 +95,19 @@ export default function LoginForm() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="At least 6 characters"
-            style={{
-              backgroundColor: 'var(--bg-input)',
-              borderColor: 'var(--border-strong)',
-              color: 'var(--text-primary)',
-            }}
-            className="w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--purple-muted)]"
+            className="w-full rounded-xl border border-[var(--border-strong)] bg-white px-3.5 py-2.5 text-sm text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none focus:ring-3 focus:ring-[var(--accent-soft)]"
           />
         </div>
 
         {error && (
-          <p className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-sm text-rose-300">
+          <p
+            style={{
+              backgroundColor: 'var(--danger-soft)',
+              borderColor: 'var(--danger-border)',
+              color: 'var(--danger)',
+            }}
+            className="rounded-xl border px-3.5 py-2.5 text-sm"
+          >
             {error}
           </p>
         )}
@@ -125,11 +115,11 @@ export default function LoginForm() {
         {message && (
           <p
             style={{
-              backgroundColor: 'var(--accent-orange-soft)',
-              borderColor: 'var(--accent-orange)',
-              color: 'var(--accent-orange)',
+              backgroundColor: 'var(--accent-soft)',
+              borderColor: 'var(--accent-border)',
+              color: 'var(--accent)',
             }}
-            className="rounded-lg border px-3 py-2 text-sm"
+            className="rounded-xl border px-3.5 py-2.5 text-sm"
           >
             {message}
           </p>
@@ -138,18 +128,19 @@ export default function LoginForm() {
         <button
           type="submit"
           disabled={loading}
-          style={{ backgroundColor: 'var(--purple-solid)', color: '#ffffff' }}
-          className="w-full cursor-pointer rounded-lg px-4 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50"
+          style={{ backgroundColor: 'var(--accent)' }}
+          className="w-full cursor-pointer rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-50"
         >
-          {loading ? 'Please wait...' : mode === 'login' ? 'Log in' : 'Sign up'}
+          {loading
+            ? 'Please wait...'
+            : mode === 'login'
+              ? 'Sign in'
+              : 'Create account'}
         </button>
       </form>
 
-      <div
-        style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-        className="flex items-center justify-between border-t pt-3 text-sm"
-      >
-        <span>{mode === 'login' ? 'Need an account?' : 'Already have an account?'}</span>
+      <div className="flex items-center justify-between border-t border-[var(--border)] pt-4 text-sm text-[var(--ink-soft)]">
+        <span>{mode === 'login' ? 'New here?' : 'Already have an account?'}</span>
         <button
           type="button"
           onClick={() => {
@@ -157,10 +148,9 @@ export default function LoginForm() {
             setMessage(null)
             setMode(mode === 'login' ? 'signup' : 'login')
           }}
-          style={{ color: 'var(--accent-orange)' }}
-          className="cursor-pointer font-semibold hover:underline"
+          className="cursor-pointer font-semibold text-[var(--accent)] hover:underline"
         >
-          {mode === 'login' ? 'Sign up' : 'Log in'}
+          {mode === 'login' ? 'Create an account' : 'Sign in'}
         </button>
       </div>
     </div>

@@ -1,29 +1,42 @@
 import { Suspense } from 'react'
 import { createClient } from '@/lib/supabase/server'
-import { mapToolRow, TOOL_COLUMNS } from '@/lib/data'
+import {
+  mapToolRow,
+  mapWorkflowRow,
+  TOOL_COLUMNS,
+  WORKFLOW_COLUMNS,
+} from '@/lib/data'
 import ToolDiscovery from '@/components/ToolDiscovery'
 
-async function ToolDiscoveryLoader() {
+async function HomeLoader() {
   const supabase = await createClient()
-  const { data } = await supabase
-    .from('tools')
-    .select(TOOL_COLUMNS)
-    .order('runs_count', { ascending: false })
+  const [{ data: toolRows }, { data: wfRows }] = await Promise.all([
+    supabase.from('tools').select(TOOL_COLUMNS).order('runs_count', { ascending: false }),
+    supabase
+      .from('workflows')
+      .select(WORKFLOW_COLUMNS)
+      .order('runs_count', { ascending: false })
+      .limit(3),
+  ])
 
-  const tools = (data ?? []).map((row) => mapToolRow(row as Record<string, unknown>))
-  return <ToolDiscovery tools={tools} />
+  const tools = (toolRows ?? []).map((row) => mapToolRow(row as Record<string, unknown>))
+  const workflows = (wfRows ?? []).map((row) =>
+    mapWorkflowRow(row as Record<string, unknown>)
+  )
+
+  return <ToolDiscovery tools={tools} workflows={workflows} />
 }
 
 export default function HomePage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen w-full items-center justify-center pt-16 text-sm opacity-70">
-          Loading community tools...
+        <div className="mx-auto flex min-h-[60vh] max-w-6xl items-center justify-center px-6 text-sm text-[var(--ink-muted)]">
+          Loading tools...
         </div>
       }
     >
-      <ToolDiscoveryLoader />
+      <HomeLoader />
     </Suspense>
   )
 }

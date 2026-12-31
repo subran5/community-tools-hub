@@ -3,13 +3,13 @@
 import { useState } from 'react'
 import { Check, Copy, Download, Upload } from 'lucide-react'
 import { PORT_META, type PortDef, type PortType } from '@/lib/types'
-import { PortDot } from './PortBadge'
+import { PortPill } from './PortBadge'
 
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result ?? ''))
-    reader.onerror = () => reject(new Error('Failed to read file.'))
+    reader.onerror = () => reject(new Error('Could not open that file.'))
     reader.readAsDataURL(file)
   })
 }
@@ -19,12 +19,15 @@ export function PortInputControl({
   value,
   onChange,
   compact = false,
+  showTypeTag = false,
 }: {
   port: PortDef
   value: unknown
   onChange: (next: unknown) => void
   compact?: boolean
+  showTypeTag?: boolean
 }) {
+  const meta = PORT_META[port.type]
   const stringVal =
     value === undefined || value === null
       ? port.defaultValue !== undefined && port.defaultValue !== null
@@ -41,43 +44,51 @@ export function PortInputControl({
     onChange(url)
   }
 
+  const friendlyPlaceholder =
+    port.type === 'tuple'
+      ? 'Example: 400, 300 (width, height)'
+      : port.type === 'number'
+        ? 'Type a number...'
+        : port.type === 'json'
+          ? 'Paste your list or details here...'
+          : port.type === 'code'
+            ? 'Paste your code here...'
+            : 'Type or paste your text here...'
+
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <PortDot type={port.type} size="xs" />
-          <label className="text-xs font-semibold tracking-wide">
-            {port.label || port.name}
-          </label>
-          <span
-            style={{ color: 'var(--text-secondary)' }}
-            className="text-[11px] font-mono"
-          >
-            {port.name}: {port.type}
-          </span>
-        </div>
-        {port.required && (
-          <span style={{ color: 'var(--accent-orange)' }} className="text-[10px] font-semibold uppercase">
-            req
-          </span>
-        )}
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label className="text-sm font-semibold text-[var(--ink)]">
+          {port.label || port.name}
+        </label>
+        {showTypeTag && <PortPill type={port.type} size="xs" />}
       </div>
 
       {(port.type === 'image' || port.type === 'audio' || port.type === 'video') && (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <label
             style={{
-              backgroundColor: 'var(--bg-input)',
+              backgroundColor: 'var(--surface-subtle)',
               borderColor: 'var(--border-strong)',
-              color: 'var(--text-primary)',
+              color: 'var(--ink)',
             }}
-            className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-3 py-2.5 text-xs font-medium transition-opacity hover:opacity-90"
+            className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-center transition-colors hover:bg-[var(--accent-soft)] hover:border-[var(--accent-border)] ${
+              compact ? 'px-3 py-4' : 'px-4 py-7'
+            }`}
           >
-            <Upload className="h-3.5 w-3.5" style={{ color: 'var(--purple-muted)' }} />
-            <span>
+            <span
+              style={{ backgroundColor: meta.bg, color: meta.text }}
+              className="flex h-10 w-10 items-center justify-center rounded-full"
+            >
+              <Upload className="h-5 w-5" />
+            </span>
+            <span className="text-sm font-semibold">
               {stringVal.startsWith('data:')
-                ? `Replace ${port.type} file`
-                : `Upload ${port.type} file`}
+                ? `Choose a different ${meta.label.toLowerCase()}`
+                : `Choose a ${meta.label.toLowerCase()} from your device`}
+            </span>
+            <span className="text-xs text-[var(--ink-muted)]">
+              Stays private on your device
             </span>
             <input
               type="file"
@@ -91,15 +102,18 @@ export function PortInputControl({
             <img
               src={stringVal}
               alt={port.label || port.name}
-              className={`${compact ? 'max-h-24' : 'max-h-40'} rounded-lg border object-contain`}
-              style={{ borderColor: 'var(--border-subtle)' }}
+              className={`${compact ? 'max-h-28' : 'max-h-48'} rounded-xl border border-[var(--border)] bg-white object-contain`}
             />
           )}
           {stringVal.startsWith('data:audio/') && (
             <audio src={stringVal} controls className="w-full" />
           )}
           {stringVal.startsWith('data:video/') && (
-            <video src={stringVal} controls className={`${compact ? 'max-h-28' : 'max-h-48'} w-full rounded-lg`} />
+            <video
+              src={stringVal}
+              controls
+              className={`${compact ? 'max-h-32' : 'max-h-56'} w-full rounded-xl border border-[var(--border)]`}
+            />
           )}
         </div>
       )}
@@ -110,55 +124,68 @@ export function PortInputControl({
           step="any"
           value={stringVal}
           onChange={(e) => onChange(e.target.value === '' ? '' : Number(e.target.value))}
-          placeholder="0"
+          placeholder={friendlyPlaceholder}
           style={{
-            backgroundColor: 'var(--bg-input)',
+            backgroundColor: 'var(--surface)',
             borderColor: 'var(--border-strong)',
-            color: 'var(--text-primary)',
+            color: 'var(--ink)',
           }}
-          className="w-full rounded-lg border px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--purple-muted)]"
+          className="w-full rounded-xl border px-3.5 py-2.5 text-base focus:border-[var(--accent)] focus:outline-none focus:ring-3 focus:ring-[var(--accent-soft)]"
         />
       )}
 
       {port.type === 'tuple' && (
-        <input
-          type="text"
-          value={stringVal}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="e.g. 400, 300"
-          style={{
-            backgroundColor: 'var(--bg-input)',
-            borderColor: 'var(--border-strong)',
-            color: 'var(--text-primary)',
-          }}
-          className="w-full rounded-lg border px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--purple-muted)]"
-        />
+        <div className="space-y-1">
+          <input
+            type="text"
+            value={stringVal}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={friendlyPlaceholder}
+            style={{
+              backgroundColor: 'var(--surface)',
+              borderColor: 'var(--border-strong)',
+              color: 'var(--ink)',
+            }}
+            className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-[var(--accent)] focus:outline-none focus:ring-3 focus:ring-[var(--accent-soft)]"
+          />
+          <p className="text-xs text-[var(--ink-muted)]">
+            Enter two numbers separated by a comma, like 400, 300.
+          </p>
+        </div>
       )}
 
       {(port.type === 'text' || port.type === 'json' || port.type === 'code') && (
         <textarea
-          rows={compact ? 2 : 4}
+          rows={compact ? 3 : 4}
           value={stringVal}
           onChange={(e) => onChange(e.target.value)}
-          placeholder={
-            port.type === 'json'
-              ? '{"key": "value"}'
-              : port.type === 'code'
-                ? 'function example() {}'
-                : 'Enter text...'
-          }
+          placeholder={friendlyPlaceholder}
           style={{
-            backgroundColor: 'var(--bg-input)',
+            backgroundColor: 'var(--surface)',
             borderColor: 'var(--border-strong)',
-            color: 'var(--text-primary)',
+            color: 'var(--ink)',
           }}
-          className={`w-full rounded-lg border px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[var(--purple-muted)] ${
-            port.type === 'text' ? '' : 'font-mono'
-          }`}
+          className="w-full rounded-xl border px-3.5 py-2.5 text-sm leading-relaxed focus:border-[var(--accent)] focus:outline-none focus:ring-3 focus:ring-[var(--accent-soft)]"
         />
       )}
     </div>
   )
+}
+
+function tryFormatPaletteSwatches(value: unknown): Array<{ hex: string; percent: number }> | null {
+  if (!Array.isArray(value) || value.length === 0) return null
+  const valid = value.every(
+    (item) =>
+      item &&
+      typeof item === 'object' &&
+      typeof (item as Record<string, unknown>).hex === 'string' &&
+      /^#[0-9a-fA-F]{6}$/.test(String((item as Record<string, unknown>).hex))
+  )
+  if (!valid) return null
+  return value.map((item) => ({
+    hex: String((item as Record<string, unknown>).hex),
+    percent: Number((item as Record<string, unknown>).percent ?? 0),
+  }))
 }
 
 export function PortOutputPreview({
@@ -174,6 +201,7 @@ export function PortOutputPreview({
   const meta = PORT_META[port.type]
 
   const isDataUrl = typeof value === 'string' && value.startsWith('data:')
+  const swatches = port.type === 'json' ? tryFormatPaletteSwatches(value) : null
   const displayText =
     value === undefined || value === null
       ? ''
@@ -185,78 +213,110 @@ export function PortOutputPreview({
     if (!displayText) return
     await navigator.clipboard.writeText(displayText)
     setCopied(true)
-    window.setTimeout(() => setCopied(false), 1400)
+    window.setTimeout(() => setCopied(false), 1500)
   }
 
   return (
     <div
       style={{
-        backgroundColor: 'var(--bg-input)',
-        borderColor: 'var(--border-subtle)',
+        backgroundColor: 'var(--surface-subtle)',
+        borderColor: 'var(--border)',
       }}
-      className="space-y-2 rounded-xl border p-3"
+      className="space-y-3 rounded-2xl border p-4"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <PortDot type={port.type} size="xs" />
-          <span className="text-xs font-semibold">{port.label || port.name}</span>
-          <span
-            style={{ backgroundColor: meta.solid, color: meta.ink }}
-            className="rounded px-1.5 py-0.5 text-[10px] font-bold uppercase"
-          >
-            {meta.label}
+          <span className="text-sm font-semibold text-[var(--ink)]">
+            {port.label || meta.label}
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           {isDataUrl && (
             <a
               href={value}
               download={`${port.name}.${port.type === 'audio' ? 'wav' : port.type === 'video' ? 'mp4' : 'png'}`}
-              style={{ color: 'var(--purple-muted)' }}
-              className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium hover:opacity-80"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border)',
+                color: 'var(--ink)',
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold hover:border-[var(--border-strong)]"
             >
-              <Download className="h-3 w-3" />
-              <span>Save</span>
+              <Download className="h-3.5 w-3.5" />
+              <span>Save to device</span>
             </a>
           )}
           {!isDataUrl && displayText && (
             <button
               type="button"
               onClick={handleCopy}
-              style={{ color: 'var(--purple-muted)' }}
-              className="inline-flex cursor-pointer items-center gap-1 rounded px-2 py-1 text-[11px] font-medium hover:opacity-80"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border)',
+                color: 'var(--ink)',
+              }}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold hover:border-[var(--border-strong)]"
             >
-              {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-              <span>{copied ? 'Copied' : 'Copy'}</span>
+              {copied ? (
+                <Check className="h-3.5 w-3.5 text-emerald-700" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+              <span>{copied ? 'Copied!' : 'Copy'}</span>
             </button>
           )}
         </div>
       </div>
 
       {value === undefined ? (
-        <p style={{ color: 'var(--text-secondary)' }} className="text-xs italic">
-          No output yet. Run to compute.
+        <p className="py-2 text-sm text-[var(--ink-muted)]">
+          Your result will appear here after you press Run.
         </p>
+      ) : swatches ? (
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          {swatches.map((s) => (
+            <div
+              key={s.hex}
+              className="flex items-center gap-2.5 rounded-xl border border-[var(--border)] bg-white p-2"
+            >
+              <span
+                className="h-9 w-9 shrink-0 rounded-lg border border-black/10"
+                style={{ backgroundColor: s.hex }}
+              />
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold uppercase text-[var(--ink)]">
+                  {s.hex}
+                </p>
+                <p className="text-[11px] text-[var(--ink-muted)]">{s.percent}%</p>
+              </div>
+            </div>
+          ))}
+        </div>
       ) : port.type === 'image' && typeof value === 'string' && value.startsWith('data:image/') ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={value}
           alt={port.label || port.name}
-          className={`${compact ? 'max-h-36' : 'max-h-80'} mx-auto rounded-lg object-contain`}
+          className={`${compact ? 'max-h-48' : 'max-h-96'} mx-auto rounded-xl border border-[var(--border)] bg-white object-contain`}
         />
       ) : port.type === 'audio' && typeof value === 'string' && value.startsWith('data:audio/') ? (
         <audio src={value} controls className="w-full" />
       ) : port.type === 'video' && typeof value === 'string' && value.startsWith('data:video/') ? (
-        <video src={value} controls className={`${compact ? 'max-h-36' : 'max-h-72'} w-full rounded-lg`} />
+        <video
+          src={value}
+          controls
+          className={`${compact ? 'max-h-48' : 'max-h-80'} w-full rounded-xl`}
+        />
       ) : port.type === 'number' ? (
-        <div className="py-1 text-2xl font-bold tracking-tight font-mono">{displayText}</div>
+        <div className="py-2 text-4xl font-bold tracking-tight text-[var(--ink)]">
+          {displayText}
+        </div>
       ) : (
         <pre
           className={`${
-            compact ? 'max-h-32' : 'max-h-72'
-          } overflow-auto whitespace-pre-wrap break-words rounded-lg p-2 text-xs font-mono leading-relaxed`}
-          style={{ backgroundColor: 'rgba(0,0,0,0.16)' }}
+            compact ? 'max-h-44' : 'max-h-80'
+          } overflow-auto whitespace-pre-wrap break-words rounded-xl border border-[var(--border)] bg-white p-3.5 text-sm leading-relaxed text-[var(--ink)]`}
         >
           {displayText}
         </pre>

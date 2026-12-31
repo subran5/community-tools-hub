@@ -82,8 +82,8 @@ export default function NewToolPage({
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen w-full items-center justify-center pt-16 text-sm opacity-70">
-          Loading tool editor...
+        <div className="flex min-h-[60vh] w-full items-center justify-center text-sm text-[var(--ink-muted)]">
+          Loading creator studio...
         </div>
       }
     >

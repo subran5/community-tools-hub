@@ -72,24 +72,109 @@ export type WorkflowRecord = {
 
 export const PORT_TYPES: PortType[] = [
   'image',
-  'tuple',
   'text',
-  'json',
+  'number',
   'audio',
   'video',
-  'number',
+  'json',
+  'tuple',
   'code',
 ]
 
-export const PORT_META: Record<PortType, { label: string; solid: string; ink: string }> = {
-  image: { label: 'image', solid: '#facc15', ink: '#181304' },
-  tuple: { label: 'tuple', solid: '#991b1b', ink: '#ffffff' },
-  text: { label: 'text', solid: '#38bdf8', ink: '#071924' },
-  json: { label: 'json', solid: '#a855f7', ink: '#ffffff' },
-  audio: { label: 'audio', solid: '#f43f5e', ink: '#ffffff' },
-  video: { label: 'video', solid: '#10b981', ink: '#051b14' },
-  number: { label: 'number', solid: '#fb923c', ink: '#1d0d03' },
-  code: { label: 'code', solid: '#6366f1', ink: '#ffffff' },
+export const PORT_META: Record<
+  PortType,
+  {
+    label: string
+    plural: string
+    dot: string
+    bg: string
+    text: string
+    /** Legacy fields kept for any code references */
+    solid: string
+    ink: string
+  }
+> = {
+  image: {
+    label: 'Photo',
+    plural: 'Photos',
+    dot: '#d97706',
+    bg: '#fef3c7',
+    text: '#92400e',
+    solid: '#f59e0b',
+    ink: '#1c1917',
+  },
+  text: {
+    label: 'Text',
+    plural: 'Text',
+    dot: '#0284c7',
+    bg: '#e0f2fe',
+    text: '#075985',
+    solid: '#0ea5e9',
+    ink: '#ffffff',
+  },
+  number: {
+    label: 'Number',
+    plural: 'Numbers',
+    dot: '#ea580c',
+    bg: '#ffedd5',
+    text: '#9a3412',
+    solid: '#f97316',
+    ink: '#ffffff',
+  },
+  audio: {
+    label: 'Sound',
+    plural: 'Sounds',
+    dot: '#db2777',
+    bg: '#fce7f3',
+    text: '#9d174d',
+    solid: '#ec4899',
+    ink: '#ffffff',
+  },
+  video: {
+    label: 'Video',
+    plural: 'Videos',
+    dot: '#059669',
+    bg: '#d1fae5',
+    text: '#065f46',
+    solid: '#10b981',
+    ink: '#ffffff',
+  },
+  json: {
+    label: 'Data',
+    plural: 'Data',
+    dot: '#7c3aed',
+    bg: '#f3e8ff',
+    text: '#5b21b6',
+    solid: '#8b5cf6',
+    ink: '#ffffff',
+  },
+  tuple: {
+    label: 'Size',
+    plural: 'Sizes',
+    dot: '#e11d48',
+    bg: '#ffe4e6',
+    text: '#9f1239',
+    solid: '#f43f5e',
+    ink: '#ffffff',
+  },
+  code: {
+    label: 'Code',
+    plural: 'Code',
+    dot: '#4f46e5',
+    bg: '#e0e7ff',
+    text: '#3730a3',
+    solid: '#6366f1',
+    ink: '#ffffff',
+  },
+}
+
+export function friendlySummary(tool: ToolRecord): string {
+  const ins = Array.from(new Set(tool.inputs.map((p) => PORT_META[p.type].label)))
+  const outs = Array.from(new Set(tool.outputs.map((p) => PORT_META[p.type].label)))
+  if (ins.length === 0 && outs.length === 0) return 'Ready to run'
+  if (ins.length === 0) return `Creates ${outs.join(' & ')}`
+  if (outs.length === 0) return `Uses ${ins.join(' & ')}`
+  return `${ins.join(' + ')} → ${outs.join(' + ')}`
 }
 
 export function slugify(input: string): string {
@@ -165,6 +250,6 @@ export function normalizeGraph(raw: unknown): WorkflowGraph {
 
 export function formatRuns(count: number): string {
   if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`
-  if (count >= 10_000) return `${(count / 1_000).toFixed(1)}k`
+  if (count >= 1_000) return `${(count / 1_000).toFixed(1)}k`
   return String(count)
 }

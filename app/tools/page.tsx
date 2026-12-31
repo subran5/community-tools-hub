@@ -1,10 +1,10 @@
 import Link from 'next/link'
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
-import { GitBranch, GitFork, Play, Plus, Wrench } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { mapToolRow, TOOL_COLUMNS } from '@/lib/data'
-import { formatRuns } from '@/lib/types'
+import { formatRuns, friendlySummary } from '@/lib/types'
 import { PortDot } from '@/components/PortBadge'
 
 async function ToolsCatalogLoader({
@@ -26,78 +26,41 @@ async function ToolsCatalogLoader({
   const tools = (data ?? []).map((r) => mapToolRow(r as Record<string, unknown>))
 
   return (
-    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      {tools.map((tool) => (
-        <article
-          key={tool.id}
-          style={{
-            backgroundColor: 'var(--bg-surface)',
-            borderColor: 'var(--border-strong)',
-          }}
-          className="module-chamfer module-3d dither-glass flex flex-col justify-between gap-4 border p-5"
-        >
-          <div className="space-y-2.5">
-            <div className="flex items-start justify-between gap-2">
-              <Link href={`/tools/${tool.slug}`} className="text-lg font-bold tracking-tight hover:underline">
-                {tool.name}
-              </Link>
-              {tool.forked_from_id && (
-                <GitFork
-                  style={{ color: 'var(--purple-muted)' }}
-                  className="mt-1 h-4 w-4 shrink-0"
-                  aria-label="Remixed tool"
-                />
-              )}
-            </div>
-            <p style={{ color: 'var(--text-secondary)' }} className="line-clamp-2 text-xs leading-relaxed">
-              {tool.description}
-            </p>
-            <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
-              <div className="flex items-center gap-1">
-                {tool.inputs.map((inp) => (
-                  <PortDot key={inp.name} type={inp.type} size="xs" title={`in: ${inp.name} (${inp.type})`} />
-                ))}
-              </div>
-              <span style={{ color: 'var(--text-secondary)' }}>&rarr;</span>
-              <div className="flex items-center gap-1">
-                {tool.outputs.map((out) => (
-                  <PortDot key={out.name} type={out.type} size="xs" title={`out: ${out.name} (${out.type})`} />
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div
-            style={{ borderColor: 'var(--border-subtle)' }}
-            className="flex items-center justify-between gap-2 border-t pt-3 text-xs"
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {tools.map((tool) => {
+        const primaryType = tool.outputs[0]?.type ?? tool.inputs[0]?.type ?? 'text'
+        return (
+          <Link
+            key={tool.id}
+            href={`/tools/${tool.slug}`}
+            className="card-interactive flex flex-col justify-between gap-5 rounded-2xl p-6"
           >
-            <div className="flex items-center gap-3 font-semibold">
-              <span>{tool.author_handle}</span>
-              <span style={{ color: 'var(--text-secondary)' }} className="inline-flex items-center gap-1">
-                <Play className="h-3 w-3 fill-current" />
-                {formatRuns(tool.runs_count)}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <PortDot type={primaryType} size="md" />
+                <span className="text-xs font-medium text-[var(--ink-muted)]">
+                  {formatRuns(tool.runs_count)} uses
+                </span>
+              </div>
+              <div className="space-y-1.5">
+                <h2 className="text-lg font-bold tracking-tight text-[var(--ink)]">
+                  {tool.name}
+                </h2>
+                <p className="line-clamp-2 text-sm leading-relaxed text-[var(--ink-soft)]">
+                  {tool.description}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3.5 text-xs">
+              <span className="font-medium text-[var(--ink-soft)]">
+                {friendlySummary(tool)}
               </span>
+              <span className="font-semibold text-[var(--accent)]">Open →</span>
             </div>
-            <div className="flex items-center gap-2">
-              <Link
-                href={`/workflows?add=${tool.slug}`}
-                style={{ color: 'var(--purple-muted)' }}
-                className="inline-flex items-center gap-1 font-semibold hover:underline"
-                title="Add to workflow"
-              >
-                <GitBranch className="h-3.5 w-3.5" />
-              </Link>
-              <Link
-                href={`/tools/${tool.slug}`}
-                style={{ backgroundColor: 'var(--purple-solid)', color: '#ffffff' }}
-                className="rounded-md px-3 py-1 font-semibold hover:opacity-90"
-              >
-                Open
-              </Link>
-            </div>
-          </div>
-        </article>
-      ))}
+          </Link>
+        )
+      })}
     </div>
   )
 }
@@ -108,40 +71,35 @@ export default function ToolsPage({
   searchParams: Promise<{ tool?: string }>
 }) {
   return (
-    <div className="flex min-h-screen w-full flex-col pt-16">
-      <div aria-hidden="true" className="ambient-bg pointer-events-none fixed inset-0 -z-10" />
-
-      <main className="mx-auto w-full max-w-6xl space-y-8 px-6 py-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight">
-              <Wrench style={{ color: 'var(--purple-muted)' }} className="h-6 w-6" />
-              <span>Community Tools</span>
-            </h1>
-            <p style={{ color: 'var(--text-secondary)' }} className="text-sm">
-              Run standalone browser tools, fork &amp; remix any tool, or chain them into workflows.
-            </p>
-          </div>
-          <Link
-            href="/tools/new"
-            style={{ backgroundColor: 'var(--purple-solid)', color: '#ffffff' }}
-            className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition-opacity hover:opacity-90"
-          >
-            <Plus className="h-4 w-4" />
-            <span>New Tool</span>
-          </Link>
+    <main className="mx-auto w-full max-w-6xl space-y-8 px-4 py-10 sm:px-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
+            All Tools
+          </h1>
+          <p className="text-sm text-[var(--ink-soft)] sm:text-base">
+            Every community tool in one place. Click any card to use it right away.
+          </p>
         </div>
-
-        <Suspense
-          fallback={
-            <div style={{ color: 'var(--text-secondary)' }} className="text-sm">
-              Loading tools...
-            </div>
-          }
+        <Link
+          href="/tools/new"
+          style={{ backgroundColor: 'var(--accent)' }}
+          className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[var(--accent-hover)]"
         >
-          <ToolsCatalogLoader searchParams={searchParams} />
-        </Suspense>
-      </main>
-    </div>
+          <Plus className="h-4 w-4" />
+          <span>Make a tool</span>
+        </Link>
+      </div>
+
+      <Suspense
+        fallback={
+          <div className="py-12 text-center text-sm text-[var(--ink-muted)]">
+            Loading tools...
+          </div>
+        }
+      >
+        <ToolsCatalogLoader searchParams={searchParams} />
+      </Suspense>
+    </main>
   )
 }
