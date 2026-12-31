@@ -491,7 +491,7 @@ export default function HomePage() {
                   }}
                   className="pixel-blur flex shrink-0 items-center gap-2 rounded-lg border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer"
                 >
-                  {meta && (
+                  {cat !== 'all' && meta && (
                     <span
                       style={{ backgroundColor: meta.solid, color: meta.ink }}
                       className="flex h-4 w-4 items-center justify-center rounded-full"
