@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { LogOut } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 
 export default function AccountPage() {
@@ -10,6 +11,7 @@ export default function AccountPage() {
 
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
   const [userId, setUserId] = useState<string | null>(null)
   const [email, setEmail] = useState('')
   const [username, setUsername] = useState('')
@@ -18,10 +20,12 @@ export default function AccountPage() {
   const [status, setStatus] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
 
   useEffect(() => {
+    setSigningOut(false)
+
     async function loadProfile() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) {
-        router.push('/login')
+        router.replace('/login')
         return
       }
 
@@ -71,15 +75,42 @@ export default function AccountPage() {
     }
   }
 
+  async function handleSignOut() {
+    setSigningOut(true)
+    try {
+      const { error } = await supabase.auth.signOut()
+      if (error) {
+        setStatus({ type: 'err', text: error.message })
+        setSigningOut(false)
+        return
+      }
+      router.replace('/login')
+      router.refresh()
+    } catch {
+      setSigningOut(false)
+    }
+  }
+
   if (loading) {
     return <main className="max-w-2xl mx-auto px-4 py-12 text-slate-400">Loading account...</main>
   }
 
   return (
     <main className="max-w-2xl mx-auto px-4 py-10 space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold">Account Settings</h1>
-        <p className="text-sm text-slate-400">Manage your public creator profile and account details.</p>
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">Account Settings</h1>
+          <p className="text-sm text-slate-400">Manage your public creator profile and session.</p>
+        </div>
+        <button
+          type="button"
+          onClick={handleSignOut}
+          disabled={signingOut}
+          className="px-3.5 py-2 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-100 text-sm flex items-center gap-1.5 cursor-pointer"
+        >
+          <LogOut className="w-4 h-4" />
+          <span>{signingOut ? 'Signing out...' : 'Sign out'}</span>
+        </button>
       </div>
 
       <form onSubmit={handleSave} className="rounded-xl border border-slate-800 bg-slate-900/60 p-6 space-y-5">
